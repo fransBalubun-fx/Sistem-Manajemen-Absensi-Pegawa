@@ -91,6 +91,18 @@
     $('#who-role').textContent = isAdmin ? 'Admin' : 'Pegawai';
     $$('.admin-only').forEach((el) => el.classList.toggle('hidden', !isAdmin));
     switchTab('today');
+    if (isAdmin) updatePendingBadge();
+  }
+
+  // Tampilkan jumlah akun yang menunggu persetujuan pada tab "Pegawai"
+  async function updatePendingBadge() {
+    const btn = $('#tabs button[data-tab="employees"]');
+    if (!btn) return;
+    const { count, error } = await sb
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_active', false);
+    btn.textContent = !error && count > 0 ? `Pegawai (${count} menunggu)` : 'Pegawai';
   }
 
   function switchTab(name) {
@@ -116,7 +128,7 @@
       return showAuth();
     }
     if (!profile.is_active) {
-      toast('Akun Anda dinonaktifkan. Hubungi admin.', 'error');
+      toast('Akun Anda belum aktif. Tunggu persetujuan admin, atau hubungi admin jika akun dinonaktifkan.', 'error');
       await sb.auth.signOut();
       return showAuth();
     }
@@ -174,12 +186,10 @@
     btn.disabled = false;
     if (error) return toast('Gagal mendaftar: ' + error.message, 'error');
     $('#reg-password').value = '';
-    if (data.session) {
-      boot();
-    } else {
-      toast('Pendaftaran berhasil. Cek email Anda untuk konfirmasi, lalu masuk.', 'success');
-      $('#seg-login').click();
-    }
+    // Akun baru nonaktif sampai disetujui admin, jadi jangan langsung masuk.
+    if (data.session) await sb.auth.signOut();
+    toast('Pendaftaran berhasil. Akun Anda menunggu persetujuan admin sebelum bisa dipakai.', 'success');
+    $('#seg-login').click();
   });
 
   $('#logout-btn').onclick = async () => {
@@ -407,19 +417,27 @@
 
   // ---------- Pegawai (admin) ----------
   async function loadEmployees() {
-    const { data, error } = await sb.from('profiles').select('*').order('full_name');
+    // Akun yang belum aktif (menunggu persetujuan) ditampilkan paling atas.
+    const { data, error } = await sb
+      .from('profiles')
+      .select('*')
+      .order('is_active', { ascending: true })
+      .order('created_at', { ascending: false });
     if (error) return toast('Gagal memuat pegawai: ' + error.message, 'error');
     $('#emp-body').innerHTML = data
       .map((p) => {
         const self = p.id === state.user.id;
+        const joined = new Date(p.created_at).toLocaleDateString('id-ID', { timeZone: tz(), day: 'numeric', month: 'short', year: 'numeric' });
         return (
           `<tr><td>${esc(p.full_name)}</td>` +
           `<td>${p.role === 'admin' ? 'Admin' : 'Pegawai'}</td>` +
-          `<td><span class="pill ${p.is_active ? 'on' : 'off'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span></td>` +
-          `<td>${self ? '' : `<button type="button" class="ghost" data-toggle="${esc(p.id)}" data-active="${p.is_active}">${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>`}</td></tr>`
+          `<td>${esc(joined)}</td>` +
+          `<td><span class="pill ${p.is_active ? 'on' : 'off'}">${p.is_active ? 'Aktif' : 'Belum aktif'}</span></td>` +
+          `<td>${self ? '' : `<button type="button" class="${p.is_active ? 'ghost' : 'primary'}" data-toggle="${esc(p.id)}" data-active="${p.is_active}">${p.is_active ? 'Nonaktifkan' : 'Setujui'}</button>`}</td></tr>`
         );
       })
       .join('');
+    updatePendingBadge();
   }
 
   $('#emp-body').addEventListener('click', async (e) => {
