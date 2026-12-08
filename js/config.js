@@ -6,6 +6,6 @@
 //
 // JANGAN PERNAH menaruh kunci "service_role" di file ini atau di GitHub.
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-KEY",
+  SUPABASE_URL: "https://bwkcgnwuzfvovczaspls.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_g6AiYFzmOzGRxAV3wJkNSQ_lvlqOX7D",
 };
