@@ -28,21 +28,29 @@
   window.__distanceM = distanceM; // untuk pengujian
 
   function getPosition() {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('Browser tidak mendukung GPS.'));
-      navigator.geolocation.getCurrentPosition(
-        (p) => resolve(p.coords),
-        (e) => {
-          const msg = {
-            1: 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser.',
-            2: 'Lokasi tidak tersedia. Pastikan GPS/layanan lokasi aktif.',
-            3: 'Waktu habis saat mengambil lokasi. Coba lagi.',
-          };
-          reject(new Error(msg[e.code] || 'Gagal mengambil lokasi.'));
-        },
-        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
-      );
-    });
+    const msg = {
+      1: 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser.',
+      2: 'Lokasi tidak tersedia. Pastikan GPS/layanan lokasi aktif.',
+      3: 'Waktu habis saat mengambil lokasi. Coba lagi di dekat jendela/tempat terbuka.',
+    };
+    const ask = (opts) =>
+      new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition((p) => resolve(p.coords), reject, opts));
+
+    return (async () => {
+      if (!navigator.geolocation) throw new Error('Browser tidak mendukung GPS.');
+      try {
+        // Percobaan 1: GPS (akurasi tinggi)
+        return await ask({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      } catch (e) {
+        if (e.code === 1) throw new Error(msg[1]);
+        // Percobaan 2: lokasi dari jaringan Wi-Fi/seluler (untuk perangkat tanpa GPS, mis. tablet)
+        try {
+          return await ask({ enableHighAccuracy: false, timeout: 25000, maximumAge: 0 });
+        } catch (e2) {
+          throw new Error(msg[e2.code] || 'Gagal mengambil lokasi.');
+        }
+      }
+    })();
   }
 
   // ---------- Konfigurasi & klien Supabase ----------
