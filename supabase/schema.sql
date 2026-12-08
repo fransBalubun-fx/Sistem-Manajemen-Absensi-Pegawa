@@ -9,7 +9,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   role text not null default 'employee' check (role in ('admin', 'employee')),
-  is_active boolean not null default true,
+  is_active boolean not null default false,   -- akun baru menunggu persetujuan admin
   created_at timestamptz not null default now()
 );
 
@@ -75,8 +75,8 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, full_name)
-  values (new.id, coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), new.email));
+  insert into public.profiles (id, full_name, is_active)
+  values (new.id, coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), new.email), false);
   return new;
 end;
 $$;
