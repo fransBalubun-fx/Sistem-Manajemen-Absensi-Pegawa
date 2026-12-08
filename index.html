@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Absensi Pegawai</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Peringatan jika config.js belum diisi -->
+  <div id="config-warning" class="card center hidden">
+    <h2>Konfigurasi belum diisi</h2>
+    <p>Buka file <code>js/config.js</code>, lalu isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> dari proyek Supabase Anda.</p>
+  </div>
+
+  <!-- ================= LOGIN / DAFTAR ================= -->
+  <main id="auth-view" class="auth hidden">
+    <div class="card">
+      <h1>Absensi Pegawai</h1>
+      <div class="seg">
+        <button type="button" id="seg-login" class="active">Masuk</button>
+        <button type="button" id="seg-register">Daftar</button>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <label>Email
+          <input type="email" id="login-email" required autocomplete="email">
+        </label>
+        <label>Kata sandi
+          <input type="password" id="login-password" required autocomplete="current-password">
+        </label>
+        <button type="submit" class="primary">Masuk</button>
+      </form>
+
+      <form id="register-form" class="hidden" autocomplete="on">
+        <label>Nama lengkap
+          <input type="text" id="reg-name" required maxlength="100" autocomplete="name">
+        </label>
+        <label>Email
+          <input type="email" id="reg-email" required autocomplete="email">
+        </label>
+        <label>Kata sandi (min. 8 karakter)
+          <input type="password" id="reg-password" required minlength="8" autocomplete="new-password">
+        </label>
+        <button type="submit" class="primary">Daftar</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ================= APLIKASI ================= -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div>
+        <strong id="who-name"></strong>
+        <span id="who-role" class="badge"></span>
+      </div>
+      <button type="button" id="logout-btn" class="ghost">Keluar</button>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="today" class="active">Absen</button>
+      <button type="button" data-tab="history">Riwayat</button>
+      <button type="button" data-tab="recap" class="admin-only">Rekap</button>
+      <button type="button" data-tab="employees" class="admin-only">Pegawai</button>
+      <button type="button" data-tab="settings" class="admin-only">Kantor</button>
+    </nav>
+
+    <main class="container">
+
+      <!-- Absen hari ini -->
+      <section id="tab-today" class="tab">
+        <div class="card">
+          <h2>Hari ini</h2>
+          <p id="today-date" class="muted"></p>
+          <p id="office-info" class="muted"></p>
+
+          <div class="times">
+            <div><span class="muted">Masuk</span><strong id="t-in">-</strong></div>
+            <div><span class="muted">Pulang</span><strong id="t-out">-</strong></div>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="btn-in" class="primary">Absen Masuk</button>
+            <button type="button" id="btn-out" class="secondary">Absen Pulang</button>
+          </div>
+          <button type="button" id="btn-check" class="ghost wide">Cek lokasi saya</button>
+
+          <div id="loc-box" class="locbox hidden"></div>
+        </div>
+      </section>
+
+      <!-- Riwayat -->
+      <section id="tab-history" class="tab hidden">
+        <div class="card">
+          <h2>Riwayat absensi saya</h2>
+          <label>Bulan
+            <input type="month" id="hist-month">
+          </label>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Jarak masuk</th></tr></thead>
+              <tbody id="hist-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Rekap (admin) -->
+      <section id="tab-recap" class="tab hidden">
+        <div class="card">
+          <h2>Rekap absensi</h2>
+          <div class="row">
+            <label>Dari <input type="date" id="rec-from"></label>
+            <label>Sampai <input type="date" id="rec-to"></label>
+          </div>
+          <div class="actions">
+            <button type="button" id="rec-load" class="primary">Tampilkan</button>
+            <button type="button" id="rec-csv" class="secondary">Unduh CSV</button>
+          </div>
+          <p id="rec-count" class="muted"></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Jarak masuk</th></tr></thead>
+              <tbody id="rec-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pegawai (admin) -->
+      <section id="tab-employees" class="tab hidden">
+        <div class="card">
+          <h2>Data pegawai</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead>
+              <tbody id="emp-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pengaturan kantor (admin) -->
+      <section id="tab-settings" class="tab hidden">
+        <div class="card">
+          <h2>Lokasi kantor</h2>
+          <form id="office-form">
+            <label>Nama kantor
+              <input type="text" id="of-name" required maxlength="100">
+            </label>
+            <div class="row">
+              <label>Latitude
+                <input type="number" id="of-lat" step="any" min="-90" max="90" required>
+              </label>
+              <label>Longitude
+                <input type="number" id="of-lng" step="any" min="-180" max="180" required>
+              </label>
+            </div>
+            <button type="button" id="of-here" class="secondary wide">Pakai lokasi saya saat ini</button>
+            <div class="row">
+              <label>Radius (meter)
+                <input type="number" id="of-radius" min="10" max="5000" required>
+              </label>
+              <label>Akurasi GPS maks. (meter)
+                <input type="number" id="of-acc" min="10" max="1000" required>
+              </label>
+            </div>
+            <label>Zona waktu
+              <select id="of-tz">
+                <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+                <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+                <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+              </select>
+            </label>
+            <p id="of-map" class="muted"></p>
+            <button type="submit" class="primary">Simpan</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
