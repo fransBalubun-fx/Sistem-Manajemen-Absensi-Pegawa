@@ -63,7 +63,9 @@
     <nav class="tabs" id="tabs">
       <button type="button" data-tab="today" class="active">Absen</button>
       <button type="button" data-tab="history">Riwayat</button>
+      <button type="button" data-tab="leave">Izin</button>
       <button type="button" data-tab="recap" class="admin-only">Rekap</button>
+      <button type="button" data-tab="report" class="admin-only">Laporan</button>
       <button type="button" data-tab="employees" class="admin-only">Pegawai</button>
       <button type="button" data-tab="settings" class="admin-only">Kantor</button>
     </nav>
@@ -101,8 +103,62 @@
           </label>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Jarak masuk</th></tr></thead>
+              <thead><tr><th>Tanggal</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Terlambat</th></tr></thead>
               <tbody id="hist-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Izin / cuti -->
+      <section id="tab-leave" class="tab hidden">
+        <div class="card">
+          <h2>Ajukan izin / cuti</h2>
+          <form id="leave-form">
+            <label>Jenis
+              <select id="lv-type">
+                <option value="cuti">Cuti tahunan</option>
+                <option value="sakit">Sakit</option>
+                <option value="izin">Izin (keperluan lain)</option>
+                <option value="dinas">Dinas luar</option>
+              </select>
+            </label>
+            <div class="row">
+              <label>Dari tanggal <input type="date" id="lv-start" required></label>
+              <label>Sampai tanggal <input type="date" id="lv-end" required></label>
+            </div>
+            <label>Keterangan (opsional)
+              <input type="text" id="lv-note" maxlength="60" placeholder="mis. demam, urusan keluarga">
+            </label>
+            <p class="muted small" id="lv-count">0 / 60</p>
+            <button type="submit" class="primary">Kirim pengajuan</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Pengajuan saya</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Jenis</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th></th></tr></thead>
+              <tbody id="lv-mine-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card admin-only">
+          <h2>Persetujuan izin (admin)</h2>
+          <label>Tampilkan
+            <select id="lv-filter">
+              <option value="pending">Menunggu persetujuan</option>
+              <option value="approved">Disetujui</option>
+              <option value="rejected">Ditolak</option>
+              <option value="all">Semua</option>
+            </select>
+          </label>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Jenis</th><th>Tanggal</th><th>Keterangan</th><th>Status</th><th></th></tr></thead>
+              <tbody id="lv-admin-body"></tbody>
             </table>
           </div>
         </div>
@@ -130,6 +186,47 @@
         </div>
       </section>
 
+      <!-- Laporan kehadiran (admin) -->
+      <section id="tab-report" class="tab hidden">
+        <div class="card">
+          <h2>Laporan kehadiran</h2>
+          <p class="muted" id="rp-hours"></p>
+          <div class="row">
+            <label>Dari <input type="date" id="rp-from"></label>
+            <label>Sampai <input type="date" id="rp-to"></label>
+          </div>
+          <label>Pegawai
+            <select id="rp-user"><option value="">Semua pegawai</option></select>
+          </label>
+          <div class="actions">
+            <button type="button" id="rp-load" class="primary">Tampilkan</button>
+            <button type="button" id="rp-csv" class="secondary">Unduh CSV</button>
+          </div>
+          <p id="rp-note" class="muted small"></p>
+        </div>
+
+        <div class="card">
+          <h2>Ringkasan per pegawai</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Tepat waktu</th><th>Terlambat</th><th>Menit terlambat</th><th>Cuti</th><th>Sakit</th><th>Izin</th><th>Dinas</th><th>Alpa</th></tr></thead>
+              <tbody id="rp-sum-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Rincian harian</h2>
+          <label class="check"><input type="checkbox" id="rp-issue"> Hanya yang terlambat / alpa</label>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Tanggal</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Terlambat (mnt)</th><th>Pulang cepat (mnt)</th></tr></thead>
+              <tbody id="rp-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- Pegawai (admin) -->
       <section id="tab-employees" class="tab hidden">
         <div class="card">
@@ -138,6 +235,24 @@
             <table>
               <thead><tr><th>Nama</th><th>Peran</th><th>Terdaftar</th><th>Status</th><th></th></tr></thead>
               <tbody id="emp-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Daftar email resmi pegawai</h2>
+          <p class="muted">Pegawai yang mendaftar dengan email di bawah ini langsung aktif, tanpa menunggu persetujuan.</p>
+          <form id="allowed-form">
+            <div class="row">
+              <label>Nama lengkap <input type="text" id="al-name" required maxlength="100"></label>
+              <label>Email <input type="email" id="al-email" required></label>
+            </div>
+            <button type="submit" class="primary">Tambah pegawai</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama</th><th>Email</th><th>Status</th><th></th></tr></thead>
+              <tbody id="al-body"></tbody>
             </table>
           </div>
         </div>
@@ -175,9 +290,36 @@
                 <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
               </select>
             </label>
+            <p class="muted" style="margin-top:.4rem">Jam kerja (Senin–Jumat)</p>
+            <div class="row">
+              <label>Jam masuk <input type="time" id="of-start" required></label>
+              <label>Toleransi terlambat (menit) <input type="number" id="of-tol" min="0" max="120" required></label>
+            </div>
+            <div class="row">
+              <label>Jam pulang Senin–Kamis <input type="time" id="of-end" required></label>
+              <label>Jam pulang Jumat <input type="time" id="of-endfri" required></label>
+            </div>
             <p id="of-map" class="muted"></p>
             <button type="submit" class="primary">Simpan</button>
           </form>
+        </div>
+
+        <div class="card">
+          <h2>Hari libur</h2>
+          <p class="muted">Hari libur tidak dihitung alpa. Sabtu dan Minggu otomatis libur.</p>
+          <form id="holiday-form">
+            <div class="row">
+              <label>Tanggal <input type="date" id="hd-day" required></label>
+              <label>Nama <input type="text" id="hd-name" required maxlength="60"></label>
+            </div>
+            <button type="submit" class="primary">Tambah hari libur</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Nama</th><th></th></tr></thead>
+              <tbody id="hd-body"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
