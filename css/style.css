@@ -123,3 +123,16 @@ th { color: var(--muted); font-weight: 600; }
 @media (max-width: 480px) {
   .row { grid-template-columns: 1fr; }
 }
+
+/* ---- v2: izin, laporan, status ---- */
+.small { font-size: .82rem; margin-top: 0; text-align: right; }
+label.check { display: flex; align-items: center; gap: .5rem; color: var(--text); }
+label.check input { width: auto; margin: 0; }
+td button { padding: .3rem .6rem; font-size: .85rem; margin-right: .25rem; }
+td .muted { margin: 0; }
+td.wrap { white-space: normal; min-width: 10rem; }
+
+.pill.warn { background: #fff4e0; color: #9a5b00; }
+.pill.info { background: #e8f0fe; color: #1a4fb3; }
+.pill.mute { background: #eef1f4; color: var(--muted); }
+button.danger { background: #fff; color: var(--bad); border: 1px solid var(--bad); border-radius: 8px; font-weight: 600; cursor: pointer; }
